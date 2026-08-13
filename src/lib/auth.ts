@@ -8,7 +8,12 @@ const credentialsSchema = z.object({
   password: z.string().min(1),
 });
 
+// Reference AUTH_SECRET in app source so Next.js includes it in the server bundle.
+const authSecret = process.env.AUTH_SECRET ?? process.env.NEXTAUTH_SECRET;
+
 export const { handlers, auth, signIn, signOut } = NextAuth({
+  secret: authSecret,
+  trustHost: true,
   providers: [
     Credentials({
       name: "Credentials",
@@ -21,7 +26,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         if (!parsed.success) return null;
 
         const adminEmail = process.env.ADMIN_EMAIL;
-        const adminHash = process.env.ADMIN_PASSWORD_HASH;
+        const adminHash = process.env.ADMIN_PASSWORD_HASH?.replaceAll(
+          "\\$",
+          "$"
+        );
         if (!adminEmail || !adminHash) {
           console.error("ADMIN_EMAIL or ADMIN_PASSWORD_HASH is not configured");
           return null;
@@ -53,6 +61,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   },
   pages: {
     signIn: "/admin/login",
+    error: "/admin/login",
   },
   callbacks: {
     authorized({ auth: session, request }) {
@@ -75,5 +84,4 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       return session;
     },
   },
-  trustHost: true,
 });

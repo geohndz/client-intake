@@ -2,10 +2,12 @@
 
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth-helpers";
 import { getDb } from "@/lib/db";
-import { notes, projects, type ProjectStatus } from "@/lib/db/schema";
+import { files, notes, projects, type ProjectStatus } from "@/lib/db/schema";
 import { INQUIRY_STATUSES } from "@/lib/constants";
+import { deletePrivateFile } from "@/lib/storage";
 
 export async function updateProjectStatus(id: string, status: string) {
   await requireAdmin();
@@ -88,10 +90,27 @@ export async function deleteNote(noteId: string) {
 export async function deleteProject(id: string) {
   await requireAdmin();
   const db = await getDb();
+
+  const [project] = await db
+    .select({ id: projects.id })
+    .from(projects)
+    .where(eq(projects.id, id))
+    .limit(1);
+  if (!project) return { ok: false as const, error: "Inquiry not found." };
+
+  const fileRows = await db
+    .select({ storagePath: files.storagePath })
+    .from(files)
+    .where(eq(files.projectId, id));
+
+  await Promise.all(
+    fileRows.map((file) => deletePrivateFile(file.storagePath))
+  );
   await db.delete(projects).where(eq(projects.id, id));
+
   revalidatePath("/admin");
   revalidatePath("/admin/inquiries");
   revalidatePath("/admin/projects");
   revalidatePath("/admin/clients");
-  return { ok: true as const };
+  redirect("/admin/inquiries");
 }

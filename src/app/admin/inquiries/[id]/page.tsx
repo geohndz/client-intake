@@ -1,19 +1,14 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Download } from "lucide-react";
 import { getProjectDetail } from "@/lib/admin-data";
+import { buildInquirySections } from "@/lib/inquiry-document";
+import { DeleteInquiryButton } from "@/components/admin/delete-inquiry-button";
 import { NotesPanel } from "@/components/admin/notes-panel";
 import { StatusForm } from "@/components/admin/status-form";
 import { Button } from "@/components/ui/button";
 import { StatusChip } from "@/components/ui/status-chip";
-import { CONDITIONAL_BY_TYPE } from "@/lib/questionnaire/conditional";
 import { formatBytes, formatDate } from "@/lib/format";
-
-const CONDITIONAL_LABELS = Object.values(CONDITIONAL_BY_TYPE)
-  .flat()
-  .reduce<Record<string, string>>((acc, field) => {
-    acc[field.id] = field.label;
-    return acc;
-  }, {});
 
 export async function generateMetadata({
   params,
@@ -48,10 +43,24 @@ function Section({
 
 function Line({ label, value }: { label: string; value?: React.ReactNode }) {
   if (!value) return null;
+  const content =
+    typeof value === "string" && /^https?:\/\//i.test(value) ? (
+      <a
+        href={value}
+        target="_blank"
+        rel="noreferrer"
+        className="underline underline-offset-2"
+      >
+        {value}
+      </a>
+    ) : (
+      value
+    );
+
   return (
     <div>
       <p className="bk-meta mb-1">{label}</p>
-      <div className="whitespace-pre-wrap">{value}</div>
+      <div className="whitespace-pre-wrap">{content}</div>
     </div>
   );
 }
@@ -66,11 +75,14 @@ export default async function InquiryDetailPage({
   if (!detail) notFound();
 
   const { project, questionnaire, files, notes } = detail;
-  const responses = (questionnaire?.responses ?? {}) as Record<
-    string,
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    any
-  >;
+  const sections = buildInquirySections({
+    project,
+    questionnaire,
+    files,
+    notes,
+  }).filter(
+    (section) => section.title !== "Files" && section.title !== "Internal Notes"
+  );
 
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-8">
@@ -95,176 +107,30 @@ export default async function InquiryDetailPage({
           <Button asChild variant="secondary" size="sm">
             <Link href={`/admin/clients/${project.clientId}`}>View Client</Link>
           </Button>
+          <Button asChild variant="secondary" size="sm">
+            <a href={`/api/inquiries/${project.id}/pdf`}>
+              <Download />
+              Download PDF
+            </a>
+          </Button>
+          <DeleteInquiryButton
+            projectId={project.id}
+            company={project.company}
+            inquiryId={project.inquiryId}
+          />
         </div>
         <div className="max-w-xs">
           <StatusForm projectId={project.id} status={project.status} />
         </div>
       </header>
 
-      <Section title="Contact">
-        <Line label="Name" value={project.clientName} />
-        <Line label="Email" value={project.email} />
-        <Line label="Phone" value={project.phone || responses.about?.phone || responses.final?.phone} />
-        <Line label="Company" value={project.company} />
-        <Line label="Website" value={project.website} />
-        <Line label="Social" value={project.social} />
-        <Line
-          label="Preferred contact"
-          value={
-            responses.about?.preferredContact === "Other"
-              ? responses.about?.preferredContactOther
-              : responses.about?.preferredContact
-          }
-        />
-        <Line
-          label="Preferred communication"
-          value={responses.final?.communication}
-        />
-      </Section>
-
-      <Section title="Business">
-        <Line
-          label="What they do"
-          value={responses.business?.whatYouDo || responses.business?.businessDescription}
-        />
-        <Line
-          label="Target audience"
-          value={responses.business?.targetAudience}
-        />
-        <Line
-          label="Differentiation"
-          value={responses.business?.differentiation}
-        />
-      </Section>
-
-      <Section title="Project">
-        <Line
-          label="Types"
-          value={(project.projectTypes || []).join(", ")}
-        />
-        <Line
-          label="Description"
-          value={responses.project?.projectDescription}
-        />
-        <Line label="New or existing" value={responses.project?.newOrExisting} />
-        <Line label="Why now" value={responses.project?.whyNow} />
-        <Line
-          label="Existing materials"
-          value={(responses.project?.existingMaterials || []).join(", ")}
-        />
-        {responses.project?.conditional
-          ? Object.entries(responses.project.conditional).map(([key, value]) => (
-              <Line
-                key={key}
-                label={CONDITIONAL_LABELS[key] ?? key}
-                value={String(value)}
-              />
-            ))
-          : null}
-      </Section>
-
-      <Section title="Goals">
-        <Line label="Primary goal" value={responses.goals?.primaryGoal} />
-        <Line label="Success" value={responses.goals?.success} />
-        <Line label="Problem" value={responses.goals?.problem} />
-      </Section>
-
-      <Section title="Creative Direction">
-        <Line
-          label="Styles"
-          value={(responses.creative?.styles || []).join(", ")}
-        />
-        <Line label="Colors" value={responses.creative?.colors} />
-        <Line
-          label="Colors to avoid"
-          value={responses.creative?.colorsToAvoid}
-        />
-        <Line
-          label="Existing elements"
-          value={responses.creative?.existingElements}
-        />
-        <Line label="Inspiration" value={responses.creative?.inspiration} />
-        <Line
-          label="Inspiration board"
-          value={
-            responses.creative?.inspirationBoardUrl ? (
-              <a
-                href={responses.creative.inspirationBoardUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="underline underline-offset-2"
-              >
-                {responses.creative.inspirationBoardUrl}
-              </a>
-            ) : null
-          }
-        />
-        <Line label="Dislikes" value={responses.creative?.dislikes} />
-      </Section>
-
-      <Section title="Deliverables">
-        <Line
-          label="Selected"
-          value={(responses.deliverables?.deliverables || []).join(", ")}
-        />
-      </Section>
-
-      <Section title="Timeline">
-        <Line
-          label="Ideal completion"
-          value={
-            responses.timeline?.idealCompletionDate
-              ? formatDate(responses.timeline.idealCompletionDate)
-              : null
-          }
-        />
-        <Line label="Hard deadline" value={responses.timeline?.hardDeadline} />
-        <Line
-          label="Deadline context"
-          value={responses.timeline?.deadlineContext}
-        />
-      </Section>
-
-      <Section title="Budget">
-        <Line label="Range" value={project.budgetRange} />
-      </Section>
-
-      <Section title="Final Details">
-        <Line
-          label="Decision maker"
-          value={
-            responses.final?.primaryDecisionMaker ||
-            responses.about?.primaryDecisionMaker
-          }
-        />
-        <Line
-          label="Other decision makers"
-          value={
-            responses.final?.otherDecisionMakers ||
-            responses.about?.otherDecisionMakers
-          }
-        />
-        <Line
-          label="Previous designer"
-          value={responses.final?.previousDesigner}
-        />
-        <Line
-          label="Previous experience"
-          value={responses.final?.previousExperience}
-        />
-        <Line
-          label="Anything else"
-          value={responses.final?.additionalInfo}
-        />
-        <Line
-          label="Referral"
-          value={
-            responses.final?.referral === "Other"
-              ? responses.final?.referralOther
-              : responses.final?.referral
-          }
-        />
-      </Section>
+      {sections.map((section) => (
+        <Section key={section.title} title={section.title}>
+          {section.lines.map((item) => (
+            <Line key={item.label} label={item.label} value={item.value} />
+          ))}
+        </Section>
+      ))}
 
       <Section title="Files">
         {!files.length ? (

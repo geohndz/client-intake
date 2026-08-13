@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { searchProjects } from "@/lib/admin-data";
 import { AutoSubmitForm } from "@/components/admin/auto-submit-form";
+import { DeleteInquiryButton } from "@/components/admin/delete-inquiry-button";
 import { AdminPager } from "@/components/admin/pager";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
@@ -114,10 +115,10 @@ export default async function InquiriesPage({
         <div className="bk-card overflow-hidden p-0">
           <ul className="divide-y divide-[var(--bk-hairline)]">
             {rows.map((row) => (
-              <li key={row.id}>
+              <li key={row.id} className="flex items-stretch">
                 <Link
                   href={`/admin/inquiries/${row.id}`}
-                  className="grid gap-2 px-6 py-5 transition-colors hover:bg-[var(--bk-tile)] md:grid-cols-[1.2fr_1fr_0.8fr_0.8fr_auto] md:items-center"
+                  className="grid min-w-0 flex-1 gap-2 px-6 py-5 transition-colors hover:bg-[var(--bk-tile)] md:grid-cols-[1.2fr_1fr_0.8fr_0.8fr_auto] md:items-center"
                 >
                   <div>
                     <p className="font-semibold">{row.company}</p>
@@ -128,6 +129,14 @@ export default async function InquiriesPage({
                   <p className="bk-meta">{formatShortDate(row.createdAt)}</p>
                   <StatusChip status={row.status} />
                 </Link>
+                <div className="flex items-center border-l border-[var(--bk-hairline)] px-2">
+                  <DeleteInquiryButton
+                    projectId={row.id}
+                    company={row.company}
+                    inquiryId={row.inquiryId}
+                    compact
+                  />
+                </div>
               </li>
             ))}
           </ul>

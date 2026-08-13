@@ -32,15 +32,15 @@ export default async function AdminLoginPage({
       await signIn("credentials", {
         email: String(formData.get("email") ?? "").trim(),
         password: String(formData.get("password") ?? ""),
-        redirectTo: "/admin",
+        redirect: false,
       });
     } catch (err) {
-      // Auth.js throws a redirect on success — only treat real auth failures as errors.
       if (err instanceof AuthError) {
         redirect("/admin/login?error=CredentialsSignin");
       }
       throw err;
     }
+    redirect("/admin");
   }
 
   return (

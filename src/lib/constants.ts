@@ -32,6 +32,19 @@ export const STATUS_LABELS: Record<string, string> = {
   completed: "Completed",
 };
 
+/** Semantic chip colors — project data, not chrome. Contrast meets WCAG AA on white. */
+export const STATUS_COLORS: Record<string, { bg: string; fg: string }> = {
+  new: { bg: "#0A0A0A", fg: "#FFFFFF" },
+  reviewing: { bg: "#F3E6C8", fg: "#5C4310" },
+  contacted: { bg: "#D7E4F2", fg: "#1E4A73" },
+  proposal_sent: { bg: "#DEE7E4", fg: "#16463A" },
+  accepted: { bg: "#CBF94F", fg: "#0A0A0A" },
+  declined: { bg: "#FADCD0", fg: "#9A3412" },
+  archived: { bg: "#E8E8E8", fg: "#5F5F5F" },
+  active: { bg: "#16463A", fg: "#FFFFFF" },
+  completed: { bg: "#1F3D2C", fg: "#FFFFFF" },
+};
+
 export const BUDGET_RANGES = [
   "Under $500",
   "$500–$1,000",
