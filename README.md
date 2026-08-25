@@ -1,6 +1,8 @@
 # Geo Hernandez Client Portal
 
-Custom client intake questionnaire and lightweight CRM for Geo Hernandez.
+Client intake questionnaire and lightweight CRM for Geo Hernandez studio work. Clients fill out a branded questionnaire; a single admin reviews submissions, files, and follow-ups.
+
+Live: [client-intake-three-livid.vercel.app](https://client-intake-three-livid.vercel.app)
 
 ## Stack
 
